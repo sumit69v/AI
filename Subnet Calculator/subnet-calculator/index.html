@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SubnetCraft — IPv4 &amp; IPv6 Subnet Calculator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">/n</div>
+        <div>
+          <h1 class="brand-title">SubnetCraft</h1>
+          <p class="brand-subtitle">IPv4 &amp; IPv6 Subnetting Workbench</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="segmented" role="tablist" aria-label="IP Version">
+          <button type="button" id="btnModeV4" class="active" role="tab" aria-selected="true">IPv4</button>
+          <button type="button" id="btnModeV6" role="tab" aria-selected="false">IPv6</button>
+        </div>
+        <button type="button" class="btn" id="btnShareLink" title="Copy shareable URL for this subnet">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Share
+        </button>
+        <button type="button" class="btn" id="btnCopyReport" title="Copy full subnet summary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy All
+        </button>
+        <button type="button" class="btn btn-icon" id="btnThemeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Input & Customization Card -->
+    <section class="card" aria-label="IP and Subnet Controls">
+      <div class="input-top-row">
+        <div class="ip-input-wrap">
+          <div class="ip-input-label">
+            <span id="inputLabelText">IPv4 Address &amp; CIDR or Subnet Mask</span>
+            <span id="scopeBadges"></span>
+          </div>
+          <div class="ip-input-box" id="ipInputBox">
+            <input
+              type="text"
+              id="ipInput"
+              class="ip-input"
+              value="192.168.10.42/24"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. 192.168.10.42/24 or 10.0.0.1 255.255.240.0"
+            >
+            <button type="button" class="btn btn-sm btn-ghost" id="btnNormalize" title="Set IP to canonical network address">Align to Net</button>
+            <button type="button" class="btn btn-sm" id="btnRandomIp" title="Generate a sample IP">Random</button>
+          </div>
+          <div class="input-error" id="inputError" role="alert"></div>
+        </div>
+
+        <div class="nav-subnet-btns">
+          <button type="button" class="btn" id="btnPrevSubnet" title="Jump to previous subnet block">&larr; Prev</button>
+          <button type="button" class="btn" id="btnNextSubnet" title="Jump to next subnet block">Next &rarr;</button>
+        </div>
+      </div>
+
+      <!-- IPv4 Controls -->
+      <div class="controls-grid" id="controlsV4">
+        <div class="field">
+          <label for="v4PrefixSlider">
+            <span>CIDR Prefix Length</span>
+            <span class="mono" id="v4BitsSummary">24 net · 8 host</span>
+          </label>
+          <div class="slider-row">
+            <input type="range" id="v4PrefixSlider" min="0" max="32" value="24">
+            <span class="cidr-pill" id="v4CidrPill">/24</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="v4MaskSelect">Subnet Mask</label>
+          <select id="v4MaskSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="v4WildcardInput">Wildcard Mask</label>
+          <input type="text" id="v4WildcardInput" readonly>
+        </div>
+
+        <div class="field">
+          <label for="v4HostsNeeded">Size for Min. Usable Hosts</label>
+          <input type="number" id="v4HostsNeeded" min="1" max="4294967294" placeholder="e.g. 50 hosts">
+        </div>
+      </div>
+
+      <!-- IPv6 Controls -->
+      <div class="controls-grid ipv6-grid hidden" id="controlsV6">
+        <div class="field">
+          <label for="v6PrefixSlider">
+            <span>IPv6 Prefix Length</span>
+            <span class="mono" id="v6BitsSummary">64 net · 64 interface</span>
+          </label>
+          <div class="slider-row">
+            <input type="range" id="v6PrefixSlider" min="0" max="128" value="64">
+            <span class="cidr-pill" id="v6CidrPill">/64</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="v6CommonSelect">Common Prefix</label>
+          <select id="v6CommonSelect">
+            <option value="32">/32 — ISP Allocation</option>
+            <option value="48">/48 — Site / Enterprise</option>
+            <option value="56">/56 — Home / Branch</option>
+            <option value="64" selected>/64 — Standard LAN (SLAAC)</option>
+            <option value="80">/80 — Custom Subnet</option>
+            <option value="96">/96 — IPv4-Mapped / NAT64</option>
+            <option value="112">/112 — Small Segment</option>
+            <option value="120">/120 — Micro Segment</option>
+            <option value="126">/126 — Legacy P2P</option>
+            <option value="127">/127 — P2P Link (RFC 6164)</option>
+            <option value="128">/128 — Single Host</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="presets-row" id="presetsRow"></div>
+    </section>
+
+    <!-- Special Notice (RFC 3021 /31, /32, /64, etc.) -->
+    <div id="specialNotice" class="notice-banner hidden"></div>
+
+    <!-- Hero Summary Strip -->
+    <section class="summary-strip" id="summaryStrip" aria-label="Key Subnet Metrics"></section>
+
+    <!-- Interactive Binary / Bit-Map Visualization -->
+    <section class="card" aria-label="Interactive Binary Visualization">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="bitMapTitle">Interactive 32-Bit Binary Editor</h2>
+          <p class="card-subtitle" id="bitMapSubtitle">Click any bit to flip 0 ↔ 1, or click a bit weight label above to move the CIDR mask boundary.</p>
+        </div>
+        <div class="legend" id="bitLegend">
+          <span class="legend-item"><span class="legend-swatch swatch-net"></span> Network (<span id="legNetCount">24</span>)</span>
+          <span class="legend-item" id="legSubWrap"><span class="legend-swatch swatch-sub"></span> Borrowed Subnet (<span id="legSubCount">0</span>)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-host"></span> Host (<span id="legHostCount">8</span>)</span>
+        </div>
+      </div>
+      <div id="bitMapContainer"></div>
+    </section>
+
+    <!-- Full Subnet Details -->
+    <section class="card" aria-label="Full Subnet Details">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Full Subnet Details</h2>
+          <p class="card-subtitle">Hover any row to copy its value, or export the entire table.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-sm" id="btnCopyJson">Copy JSON</button>
+          <button type="button" class="btn btn-sm" id="btnCopyMarkdown">Copy Markdown</button>
+        </div>
+      </div>
+      <div class="details-grid" id="detailsGrid"></div>
+    </section>
+
+    <!-- Power Tools Tabbed Card -->
+    <section class="card" aria-label="Subnetting Tools">
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="splitter">Subnet Splitter</button>
+        <button type="button" class="tab-btn" data-tab="vlsm" id="tabBtnVlsm">VLSM Planner</button>
+        <button type="button" class="tab-btn" data-tab="checker">IP Membership Checker</button>
+        <button type="button" class="tab-btn" data-tab="cheatsheet">CIDR Reference</button>
+        <button type="button" class="tab-btn" data-tab="math" id="tabBtnMath">Binary Step-by-Step</button>
+      </div>
+
+      <!-- Tab: Subnet Splitter -->
+      <div class="tab-panel active" id="panel-splitter">
+        <div class="tool-bar">
+          <div class="tool-controls">
+            <div class="field">
+              <label for="splitTargetSelect">Split into Prefix</label>
+              <select id="splitTargetSelect"></select>
+            </div>
+            <div class="field">
+              <label for="splitCountSelect">Or # of Subnets</label>
+              <select id="splitCountSelect"></select>
+            </div>
+            <div class="field">
+              <label for="splitFilterInput">Jump to Page / Subnet #</label>
+              <input type="number" id="splitFilterInput" min="1" placeholder="e.g. 1" style="width:120px;">
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm" id="btnExportSplitCsv">Export CSV</button>
+          </div>
+        </div>
+        <div id="splitSummaryLine" style="margin-bottom:10px; font-size:12.5px; color:var(--text-secondary);"></div>
+        <div class="table-wrap">
+          <table>
+            <thead id="splitTableHead"></thead>
+            <tbody id="splitTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="splitPagination"></div>
+      </div>
+
+      <!-- Tab: VLSM Planner -->
+      <div class="tab-panel" id="panel-vlsm">
+        <div class="vlsm-layout">
+          <div class="vlsm-form">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:13px;">Subnet Requirements</strong>
+              <button type="button" class="btn btn-sm" id="btnVlsmAdd">+ Add</button>
+            </div>
+            <p style="margin:0; font-size:12px; color:var(--text-muted);">
+              Allocates largest-first inside <span class="mono" id="vlsmBaseLabel"></span>.
+            </p>
+            <div class="vlsm-req-list" id="vlsmReqList"></div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+              <input type="checkbox" id="vlsmAllow31" checked>
+              Allow /31 for 2-host P2P links (RFC 3021)
+            </label>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm" id="btnVlsmPreset" style="flex:1;">Load Office Example</button>
+              <button type="button" class="btn btn-sm" id="btnVlsmClear">Clear</button>
+            </div>
+          </div>
+
+          <div id="vlsmOutput"></div>
+        </div>
+      </div>
+
+      <!-- Tab: IP Membership Checker -->
+      <div class="tab-panel" id="panel-checker">
+        <div class="checker-layout">
+          <div>
+            <div class="field">
+              <label for="checkerInput">
+                <span>Paste IP Addresses (one per line, comma or space separated)</span>
+              </label>
+              <textarea id="checkerInput" class="checker-textarea" placeholder="192.168.10.1&#10;192.168.10.254&#10;192.168.11.5"></textarea>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" class="btn btn-sm" id="btnCheckerSamples">Insert Sample IPs</button>
+              <button type="button" class="btn btn-sm" id="btnCheckerClear">Clear</button>
+            </div>
+          </div>
+          <div>
+            <div id="checkerSummary" style="margin-bottom:10px; font-size:12.5px; color:var(--text-secondary);"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>IP Address</th>
+                    <th>Status</th>
+                    <th>Role</th>
+                    <th>Offset from Net</th>
+                  </tr>
+                </thead>
+                <tbody id="checkerTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: CIDR Reference Cheat Sheet -->
+      <div class="tab-panel" id="panel-cheatsheet">
+        <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-secondary);">
+          Click any row to apply that prefix length to the current IP address.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead id="cheatHead"></thead>
+            <tbody id="cheatBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Binary Step-by-Step -->
+      <div class="tab-panel" id="panel-math">
+        <div id="mathContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>SubnetCraft — 100% client-side, instant offline calculations (IPv4 32-bit &amp; IPv6 128-bit BigInt).</span>
+    <span>Tip: Click any row in the CIDR Reference or Subnet Splitter to load it immediately.</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="subnet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
